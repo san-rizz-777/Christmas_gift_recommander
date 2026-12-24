@@ -3,7 +3,7 @@ import math
 import pandas as pd
 from typing import List, Dict
 from collections import Counter
-from sentence_transformers import util
+
 
 df = pd.read_csv('data/gifts.csv')
 df['text'] = df['description'] + " " + "tags:- " + df['tags']  # Combine the description and the tags
@@ -41,20 +41,20 @@ def idf(word: str, documents: List[str], word_doc_freq: Dict[str, Counter]) -> f
 
 
 # TF - IDF - Create a tf-idf score for the word with each document.
-def tf_idf(word: str, documents: List[str]) -> Dict[str, float]:
-    tf_idf_score = {}
-    word_doc_freq = get_word_freq_per_document(documents)
-    idf_value = idf(word, documents, word_doc_freq)          # compute IDF once, not per doc
-    for doc in documents:
-        tf_idf_score[doc] = tf(word, doc, word_doc_freq[doc]) * idf_value
+def tf_idf(text: str, documents: List[str]) -> Dict[str, float]:
+    word_freqs = get_word_freq_per_document(documents)
+    idf_values = {w: idf(w, documents, word_freqs) for freq in word_freqs.values() for w in freq}
 
-    return tf_idf_score
+    freq = get_word_frequency(text)
+    return {w: tf(w, text, freq) * idf_values[w] for w in freq if w in idf_values}
 
+def cosine_sim(a: Dict[str, float], b: Dict[str, float]) -> float:
+    dot = sum(v * b.get(w, 0.0) for w, v in a.items())
+    norm = math.sqrt(sum(v * v for v in a.values())) * math.sqrt(sum(v * v for v in b.values()))
+    return dot / norm if norm else 0.0
 
-# Cosine similarity of the word with the documents
-def cosine_similarity(word: str, documents: List[str]) -> Dict[str, float]:
-    cosine_similarity_score = {}
-    for doc in documents:
-        cosine_similarity_score[doc] = util.cos_sim(word, doc)
+# Precison at k
+def precision_at_k(results, good, k = 5):
+    hits = sum(name in good for name in results[:k])
 
-    return cosine_similarity_score
+    return hits / k if k > 0 else 0.0
