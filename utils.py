@@ -7,6 +7,7 @@ from collections import Counter
 
 df = pd.read_csv('data/gifts.csv')
 df['text'] = df['description'] + " " + "tags:- " + df['tags']  # Combine the description and the tags
+documents = df['text'].tolist()
 
 
 # Calculate the word frequencies of thre words in a document
@@ -39,12 +40,10 @@ def idf(word: str, documents: List[str], word_doc_freq: Dict[str, Counter]) -> f
 
     return math.log(len(documents) / counter) if counter > 0 else 0.0   # guard unseen word
 
-
+word_freqs = get_word_freq_per_document(documents)
+idf_values = {w: idf(w, documents, word_freqs) for freq in word_freqs.values() for w in freq}
 # TF - IDF - Create a tf-idf score for the word with each document.
-def tf_idf(text: str, documents: List[str]) -> Dict[str, float]:
-    word_freqs = get_word_freq_per_document(documents)
-    idf_values = {w: idf(w, documents, word_freqs) for freq in word_freqs.values() for w in freq}
-
+def tf_idf(text: str) -> Dict[str, float]:
     freq = get_word_frequency(text)
     return {w: tf(w, text, freq) * idf_values[w] for w in freq if w in idf_values}
 

@@ -1,8 +1,8 @@
 # This file is for simple initial benchmark based on the two methods of tf-idf and cosine_similarity.
 
 from utils import tf_idf, precision_at_k, cosine_sim
-import joblib
 import pandas as pd
+from sentence_transformers import SentenceTransformer, util
 
 
 # Simple quries for the test
@@ -30,11 +30,13 @@ queries = [
 ]
 
 # Loading the model to embed
-model = joblib.load('model.pkl')
+model = SentenceTransformer("all-MiniLM-L6-v2")
 
 gifts = pd.read_csv('data/gifts.csv')
 labels = pd.read_csv('data/label_gifts.csv')
 tests = {q: set(group["gift_name"]) for q, group in labels.groupby("query")}
+
+gifts['text'] = gifts['description'] + " " + "tags:- " + gifts['tags']
 
 # Embed the gifts
 gift_vectors = model.encode(gifts['text'].tolist())
@@ -43,10 +45,10 @@ gift_vectors = model.encode(gifts['text'].tolist())
 g_v = [tf_idf(doc) for doc in gifts['text'].tolist()]
 
 # To recommed the top k by cosine_similarity
-def recommend_embed(query: str, k: int=5):
-    scores = cosine_sim(model.encode(query), gift_vectors)[0]
-    top = scores.argsort()[::-1][:k]
-    return gifts.iloc[top]
+# To recommend the top k based on embeddings
+def recommend_embed(query: str, k: int = 5):
+    scores = util.cos_sim(model.encode(query), gift_vectors)[0].tolist()
+    return gifts.assign(score=scores).nlargest(k, 'score')
 
 # To recommand top k based on tf-idf scores
 def recommend(query: str, k: int=5):
@@ -61,3 +63,7 @@ def evaluate(method) -> float:
 
 print("TF-IDF:", evaluate(recommend))
 print("Embeddings:", evaluate(recommend_embed))
+for q, good in tests.items():
+    t = precision_at_k(recommend(q)['name'].tolist(), good)
+    e = precision_at_k(recommend_embed(q)['name'].tolist(), good)
+    print(f"{t:.1f}  {e:.1f}  {q}")
