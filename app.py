@@ -74,7 +74,7 @@ MEDALS = ["🥇", "🥈", "🥉"]
 
 @st.cache_resource  # load and encode only once
 def load():
-    gifts = pd.read_csv("data/gifts.csv").fillna("")
+    gifts = pd.read_csv("data/gifts_amazon.csv").fillna("")
     gifts["price"] = pd.to_numeric(gifts["price"], errors="coerce")
     texts = (gifts["description"] + " " + gifts["tags"]).tolist()
     model = SentenceTransformer("all-MiniLM-L6-v2")
