@@ -77,7 +77,7 @@ def load():
     gifts = pd.read_csv("data/gifts_amazon.csv").fillna("")
     gifts["price"] = pd.to_numeric(gifts["price"], errors="coerce")
     texts = (gifts["description"] + " " + gifts["tags"]).tolist()
-    model = SentenceTransformer("all-MiniLM-L6-v2")
+    model = SentenceTransformer("BAAI/bge-small-en-v1.5")
     return gifts, model, model.encode(texts)
 
 

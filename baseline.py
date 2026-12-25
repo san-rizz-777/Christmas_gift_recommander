@@ -32,7 +32,7 @@ queries = [
 # Loading the model to embed
 model = SentenceTransformer("all-MiniLM-L6-v2")
 
-gifts = pd.read_csv('data/gifts.csv')
+gifts = pd.read_csv('data/gifts_clean.csv')
 labels = pd.read_csv('data/label_gifts.csv')
 tests = {q: set(group["gift_name"]) for q, group in labels.groupby("query")}
 
@@ -61,9 +61,23 @@ def evaluate(method) -> float:
     scores = [precision_at_k(method(q)['name'].tolist(), good) for q, good in tests.items()]
     return sum(scores) / len(scores)
 
+"""
 print("TF-IDF:", evaluate(recommend))
 print("Embeddings:", evaluate(recommend_embed))
 for q, good in tests.items():
     t = precision_at_k(recommend(q)['name'].tolist(), good)
     e = precision_at_k(recommend_embed(q)['name'].tolist(), good)
     print(f"{t:.1f}  {e:.1f}  {q}")
+"""
+
+for query, good in tests.items():
+    for _, gift in recommend_embed(query).iterrows():
+        if gift['name'] not in good:
+            if input(f"\n{query} -> {gift['name']}  good? (y/n) ").strip().lower() == "y":
+                good.add(gift['name'])
+
+rows = [(q, n) for q, names in tests.items() for n in names]
+pd.DataFrame(rows, columns=["query", "gift_name"]).to_csv("data/label_gifts.csv", index=False)
+
+print("TF-IDF:", evaluate(recommend))
+print("BGE:", evaluate(recommend_embed))
